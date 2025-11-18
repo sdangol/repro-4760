@@ -2,6 +2,7 @@ import { CfnOutput, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { Queue } from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
 
 export class TriageStack extends Stack {
@@ -32,9 +33,18 @@ export class TriageStack extends Stack {
         NODE_OPTIONS: '--enable-source-maps',
       },
     });
+    const sqsQueue = new Queue(this, 'MyQueue');
+    sqsQueue.grantConsumeMessages(fn);
+    fn.addEventSourceMapping('MyQueueMapping', {
+      batchSize: 10,
+      eventSourceArn: sqsQueue.queueArn,
+    });
 
     new CfnOutput(this, 'FunctionArn', {
       value: fn.functionArn,
+    });
+    new CfnOutput(this, 'QueueUrl', {
+      value: sqsQueue.queueUrl,
     });
   }
 }
